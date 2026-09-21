@@ -266,63 +266,66 @@ static bool psConsumeNumber(Parser *p) {
   return true;
 }
 
-bool jsonParse(String json) {
-  Parser p = {.data = (u8 *)json.data, .len = json.len, .cursor = 0};
-
+bool jsonConsumeObject(Parser *p) {
   // must be at least an empty object '{}'
-  if (p.len < 2) return false;
-  psConsumeWhitespace(&p);
-  if (!psEquals(psCurrent(p), '{')) return false;
+  if (p->len < 2) return false;
+  psConsumeWhitespace(p);
+  if (!psEquals(psCurrent(*p), '{')) return false;
 
   u8 current = {0};
-  while ((current = psCurrent(p)) != '\0') {
+  while ((current = psCurrent(*p)) != '\0') {
     switch (current) {
     // parse a key
     case '"':
-      if (!psConsumeString(&p)) return false;
-      psConsumeWhitespace(&p);
-      if (!psEquals(psCurrent(p), ':')) return false;
+      if (!psConsumeString(p)) return false;
+      psConsumeWhitespace(p);
+      if (!psEquals(psCurrent(*p), ':')) return false;
       break;
 
     // parse a value
     case ':':
-      psConsume(&p);
-      psConsumeWhitespace(&p);
-      switch (psCurrent(p)) {
+      psConsume(p);
+      psConsumeWhitespace(p);
+      switch (psCurrent(*p)) {
       case '"':
-        if (!psConsumeString(&p)) return false;
+        if (!psConsumeString(p)) return false;
         break;
 
       case '-':
       case '0' ... '9':
-        if (!psConsumeNumber(&p)) return false;
+        if (!psConsumeNumber(p)) return false;
         break;
 
       default: return false;
       }
-      psConsumeWhitespace(&p);
-      u8 current = psCurrent(p);
+      psConsumeWhitespace(p);
+      u8 current = psCurrent(*p);
       if (psEquals(current, '}')) break;
       if (!psEquals(current, ',')) return false;
       break;
 
     case '}':
-      psConsume(&p);
-      psConsumeWhitespace(&p);
-      if (p.cursor != p.len) return false;
+      psConsume(p);
+      psConsumeWhitespace(p);
+      if (p->cursor != p->len) return false;
       return true;
 
     case '{':
     case ',':
-      psConsume(&p);
-      psConsumeWhitespace(&p);
+      psConsume(p);
+      psConsumeWhitespace(p);
       break;
     }
   }
 
-  if ((psConsume(&p)) != '\0') return false;
-  if (p.data[p.cursor - 1] != '}') return false;
-  ASSERT(p.cursor = p.len, "cursor should be truncated by len");
+  if ((psConsume(p)) != '\0') return false;
+  if (p->data[p->cursor - 1] != '}') return false;
+  ASSERT(p->cursor = p->len, "cursor should be truncated by len");
 
   return true;
+}
+
+bool jsonParse(String json) {
+  Parser p = {.data = (u8 *)json.data, .len = json.len, .cursor = 0};
+  return jsonConsumeObject(&p);
 }
