@@ -3,6 +3,7 @@ set -e
 cd "$(dirname "$0")"
 printf "building json_test..."
 cc -o json_test src/json_test.c \
+   -I../include \
    -g -O0 -fno-omit-frame-pointer -DDEBUG \
    -Wall \
    -Wextra \

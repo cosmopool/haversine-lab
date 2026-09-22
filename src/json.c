@@ -1,3 +1,5 @@
+#define ARENA_IMPLEMENTATION
+#include "../include/arena.h"
 #include "core.h"
 
 #include <ctype.h>
@@ -36,6 +38,7 @@ typedef struct {
   u32 cursor;
   u32 line;
   u32 line_offset;
+  Arena *a;
 } Parser;
 
 static u8 psCurrent(Parser p) {
@@ -326,6 +329,10 @@ bool jsonConsumeObject(Parser *p) {
 }
 
 bool jsonParse(String json) {
-  Parser p = {.data = (u8 *)json.data, .len = json.len, .cursor = 0};
-  return jsonConsumeObject(&p);
+  Arena a = {0};
+  arena_alloc(&a, 1024);
+  Parser p = {.data = (u8 *)json.data, .len = json.len, .cursor = 0, .a = &a};
+  bool res = jsonConsumeObject(&p);
+  arena_free(&a);
+  return res;
 }
