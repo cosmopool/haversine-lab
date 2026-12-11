@@ -30,6 +30,7 @@ static void psError(const char *fmt, ...) {
   fprintf(stderr, "\n");
   fflush(stderr);
   va_end(args);
+  exit(1);
 }
 
 typedef struct {
@@ -100,7 +101,6 @@ static bool psConsumeString(Parser *p) {
 
     else if (iscntrl(current)) {
       psError("invalid string: control character '%c' at %d:%d.\n", current, p->line, p->line_offset);
-      return false;
     }
 
     else if (current == '\\') {
@@ -125,7 +125,6 @@ static bool psConsumeString(Parser *p) {
 
           default:
             psError("invalid string: invalid hex code '%c' at %d:%d.\n", current, p->line, p->line_offset);
-            return false;
           }
         }
         break;
@@ -138,12 +137,10 @@ static bool psConsumeString(Parser *p) {
 
     else {
       psError("invalid string: missing closing '\"' at %d:%d", p->line, p->line_offset);
-      return false;
     }
   }
   if (current != '"') {
     psError("invalid string: missing closing '\"' at %d:%d", p->line, p->line_offset);
-    return false;
   }
   psConsume(p);
   return true;
