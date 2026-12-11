@@ -76,7 +76,7 @@ i32 main(int argc, char *argv[]) {
   if (bin_path) {
     if (verbose) printf("--> opening binary file\n");
     bin_file = fopen(bin_path, "rb");
-    if (!json_file) {
+    if (!bin_file) {
       perror("fopen");
       err = 1;
       goto deinit;
