@@ -1,9 +1,11 @@
 #include "core.h"
+#include "json.c"
 #include "region.h"
 #include "sample.h"
 
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 static u8 err = 0;
 
@@ -84,8 +86,22 @@ i32 main(int argc, char *argv[]) {
   }
 
   // json reading
+  String json = {0};
+  // calculate the file size
+  fseek(json_file, 0, SEEK_END);
+  json.len = ftell(json_file);
+  rewind(json_file);
+  // allocate and copy the file contents
+  json.data = (char *)malloc(json.len * sizeof(char));
+  fread((void *)json.data, json.len, 1, json_file);
+  fclose(json_file);
+  json_file = NULL;
+
+  jsonParse(json);
 
 deinit:
+  if (verbose) printf("closing json file\n");
+  free((void *)json.data);
   if (json_file) {
     if (verbose) printf("closing json file\n");
     fclose(json_file);

@@ -91,9 +91,11 @@ static void psConsumeWhitespace(Parser *p) {
   }
 }
 
-static bool psConsumeString(Parser *p) {
+static String psConsumeString(Parser *p) {
   u8 current = psCurrent(*p);
   ASSERT(current == '"', "string must start with open \"");
+  u32 start = p->cursor + 1;
+  void *data_s = p->data + start;
   while ((current = psConsume(p)) != '\0' && current != '"') {
     if (isalpha(current) || isdigit(current)) {
       continue;
@@ -143,7 +145,9 @@ static bool psConsumeString(Parser *p) {
     psError("invalid string: missing closing '\"' at %d:%d", p->line, p->line_offset);
   }
   psConsume(p);
-  return true;
+  String s = {.data = data_s, .len = p->cursor - start - 1};
+  // printf("%.*s\n", (u32)s.len, s.data);
+  return s;
 }
 
 static bool psConsumeExponent(Parser *p, u32 beginning) {
@@ -276,20 +280,26 @@ bool jsonConsumeObject(Parser *p) {
   while ((current = psCurrent(*p)) != '\0') {
     switch (current) {
     // parse a key
-    case '"':
-      if (!psConsumeString(p)) return false;
+    case '"': {
+      String key = psConsumeString(p);
+      // should i check if worked or need to realloc the arena?
+      arena_alloc(p->a, key.len * sizeof key.data[0]);
       psConsumeWhitespace(p);
       if (!psEquals(psCurrent(*p), ':')) return false;
       break;
+    }
 
     // parse a value
     case ':':
       psConsume(p);
       psConsumeWhitespace(p);
       switch (psCurrent(*p)) {
-      case '"':
-        if (!psConsumeString(p)) return false;
+      case '"': {
+        String val = psConsumeString(p);
+        // should i check if worked or need to realloc the arena?
+        arena_alloc(p->a, val.len * sizeof val.data[0]);
         break;
+      }
 
       case '-':
       case '0' ... '9':
