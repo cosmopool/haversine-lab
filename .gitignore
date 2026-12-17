@@ -1,5 +1,7 @@
 generator
 processor
 tests/json_test
+*/*.dSYM
+*.dSYM
 *.json
 *.bin
