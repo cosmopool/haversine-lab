@@ -1,6 +1,5 @@
 #include "core.h"
 #include "json.c"
-#include "region.h"
 #include "sample.h"
 
 #include <stdbool.h>
@@ -23,6 +22,29 @@ void printUsageAndExit() {
 f64 randomFloat(f64 max, f64 min, u32 *seed) {
   f64 res = ((max - min) * ((float)rand_r(seed) / RAND_MAX)) + min;
   return res;
+}
+
+String calculateFileLen(FILE *json_file) {
+  // json reading
+  String json = {0};
+  // calculate the file size
+  fseek(json_file, 0, SEEK_END);
+  json.len = ftell(json_file);
+  rewind(json_file);
+  return json;
+}
+
+// fetch next 16 bytes chunk of the file
+// f_len is the size of the file calculates with fseek till SEEK_END
+String nextChunk(FILE *fp, void *out, u64 f_len, u64 chunk_size) {
+  String chunk = {0};
+  u64 len = 0;
+  u64 curr = ftell(fp);
+  u64 diff = f_len - curr;
+  if (diff < chunk_size) chunk.len = diff;
+  chunk.len = len;
+  fread(out, f_len, chunk_size, fp);
+  return chunk;
 }
 
 i32 main(int argc, char *argv[]) {
@@ -85,19 +107,17 @@ i32 main(int argc, char *argv[]) {
     }
   }
 
-  // json reading
-  String json = {0};
-  // calculate the file size
-  fseek(json_file, 0, SEEK_END);
-  json.len = ftell(json_file);
-  rewind(json_file);
+#define CHUNK_SIZE 16
+#define TOK_COUNT 1024
+  Token tokens[1024] = {0};
+
+  String json = calculateFileLen(json_file);
   // allocate and copy the file contents
   json.data = (char *)malloc(json.len * sizeof(char));
-  fread((void *)json.data, json.len, 1, json_file);
+  nextChunk(json_file, tokens, json.len, CHUNK_SIZE);
+  jsonParse(json);
   fclose(json_file);
   json_file = NULL;
-
-  jsonParse(json);
 
 deinit:
   if (verbose) printf("closing json file\n");

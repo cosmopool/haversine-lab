@@ -21,6 +21,19 @@
 #define SUPPRESS_ERRORS false
 #endif
 
+typedef enum {
+  TOKEN_OBJECT,
+  TOKEN_STRING,
+  TOKEN_ARRAY,
+  TOKEN_NUMBER,
+} TokenType;
+
+typedef struct Token {
+  TokenType type;
+  u64 start;
+  u64 len;
+} Token;
+
 static void psError(const char *fmt, ...) {
   if (SUPPRESS_ERRORS) return;
   va_list args;
